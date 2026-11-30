@@ -153,6 +153,13 @@ if ! dry; then
   export SOFT_FAIL_LOG
 fi
 
+# Step 80's notes and the end-of-run follow-ups are first-run notes. Decided
+# ONCE, here, before any step runs: step 85 writes ~/versions.lock on every run,
+# so asked afterwards every run would look like a re-run (lib.sh
+# next_steps_wanted). Always computed — an inherited value is never trusted.
+if next_steps_wanted; then NEXT_STEPS_WANTED=1; else NEXT_STEPS_WANTED=0; fi
+export NEXT_STEPS_WANTED
+
 failed=()
 for s in "${STEPS[@]}"; do
   echo; log "──────── step: $s ────────"
@@ -211,12 +218,18 @@ fi
 # Real runs only — a dry-run changed nothing, so post-install follow-ups would
 # be misleading (and look like it actually ran). Golden already exited above.
 # Text lives in lib.sh (next_steps_text) — step 80 wrote the same content to
-# ~/PROVISION-NEXT-STEPS.md so it persists beyond this one-time print.
+# ~/PROVISION-NEXT-STEPS.md so it persists beyond this one-time print. Same
+# first-run rule as step 80: a refresh of a box whose notes were read and
+# deleted prints one line instead (a reboot, if wanted, is still said below).
 if ! dry; then
   echo
-  next_steps_text
-  echo
-  log "Also saved on-box: $TARGET_HOME/PROVISION-NEXT-STEPS.md (MOTD reminds at login; delete the file when done)"
+  if [ "$NEXT_STEPS_WANTED" = 1 ]; then
+    next_steps_text
+    echo
+    log "Also saved on-box: $TARGET_HOME/PROVISION-NEXT-STEPS.md (MOTD reminds at login; delete the file when done)"
+  else
+    log "Follow-ups: none repeated — they are first-run notes, and this box's were deleted after an earlier run."
+  fi
 fi
 
 # Dynamic MACHINE state, so it cannot live in next_steps_text: that text is

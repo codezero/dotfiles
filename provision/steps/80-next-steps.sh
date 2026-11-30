@@ -19,6 +19,17 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 NOTES_FILE="$TARGET_HOME/PROVISION-NEXT-STEPS.md"
 MOTD_FILE=/etc/update-motd.d/99-provision-next-steps
 
+# First-run notes (owner, 2026-11-30; lib.sh next_steps_wanted has the rule).
+# provision.sh decides before any step runs and exports the answer; run on its
+# own, this step decides for itself. Skipped, nothing is touched: the MOTD
+# drop-in from the first run is already silent without the file.
+wanted="${NEXT_STEPS_WANTED:-}"
+if [ -z "$wanted" ]; then if next_steps_wanted; then wanted=1; else wanted=0; fi; fi
+if [ "$wanted" != 1 ]; then
+  log "Post-provision notes: skipped — first-run notes, and this box's ($NOTES_FILE) were deleted after an earlier run"
+  exit 0
+fi
+
 log "Post-provision notes: $NOTES_FILE + MOTD pointer"
 
 if dry; then
@@ -27,8 +38,9 @@ if dry; then
   exit 0
 fi
 
-# The notes file. Re-running overwrites it — intentional: a re-provision (e.g.
-# bring-to-latest on a golden) means the follow-ups are worth re-checking.
+# The notes file. Re-running overwrites it while it exists — its text branches
+# on machine state, so a refresh keeps pending follow-ups current. Once the
+# user has deleted it, a refresh never gets here (above), so it stays deleted.
 # Written AS THE USER (2026-09-22): the text is generated here and piped
 # through as_user's stdin, so root never opens a path inside the user's home
 # (the old root tee needed an rm-first symlink dance; the user's own `cat >`

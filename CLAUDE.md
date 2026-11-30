@@ -95,9 +95,12 @@ failure and printing a summary. **Order is load-bearing:**
 80-next-steps → 85-versions-lock → 90-finalize (`GOLDEN_IMAGE=1` only).
 
 - Step 80 writes `~/PROVISION-NEXT-STEPS.md` + a self-silencing MOTD pointer, so a golden clone
-  still gets the manual follow-ups. Its text is `lib.sh`'s `next_steps_text()` — **that
-  function owns the fact**, shared with provision.sh's end-of-run print, and branched on
-  machine state (profile, desktop, whether rootless Docker actually came up).
+  still gets the manual follow-ups. They are **first-run notes**: written on a first run, a
+  golden build, or while the file still exists — once deleted, a refresh leaves it deleted and
+  prints none (`lib.sh`'s `next_steps_wanted`, decided before any step runs). Its text is
+  `lib.sh`'s `next_steps_text()` — **that function owns the fact**, shared with provision.sh's
+  end-of-run print, and branched on machine state (profile, desktop, whether rootless Docker
+  actually came up).
 - Step 90 leaves step 80's files and step 85's lock alone.
 - There is **no snap step** — Alacritty, the only thing that wanted one, is built with cargo.
 - `STEPS` in `provision.sh` is **hand-maintained, not a glob**: a new `steps/NN-*.sh` is inert

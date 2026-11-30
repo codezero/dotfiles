@@ -25,7 +25,8 @@ working unattended belongs on a VM you can throw away.
 ## Day 1 — every new VM
 
 1. **Read `~/PROVISION-NEXT-STEPS.md`.** It lists what this machine still needs — Node and Go
-   via mise, the Docker choice, fonts — and the SSH/console login banner points to it.
+   via mise, the Docker choice, fonts — and the SSH/console login banner points to it. Delete
+   it when you're done; the banner goes with it, and a monthly refresh won't bring it back.
 2. **Update Ubuntu and reboot.**
 
    ```bash

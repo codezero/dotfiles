@@ -219,7 +219,9 @@ The manual follow-ups survive into every clone: step 80 writes them to
 `~/PROVISION-NEXT-STEPS.md` and adds an MOTD pointer
 (`/etc/update-motd.d/99-provision-next-steps`), both of which finalize leaves
 alone. The MOTD notice is self-silencing — delete the `.md` once done and it
-stops printing. It names the owning user and how to read the file from another
+stops printing. They are first-run notes: a later run (a monthly refresh)
+rewrites the file only while it still exists, so once deleted it stays deleted
+and the run prints no follow-ups. It names the owning user and how to read the file from another
 account, because `$TARGET_HOME` is `0750` and on the cloud-init path the target
 user usually is **not** the account you log in as.
 

@@ -211,6 +211,44 @@ cmd_dry() {
     "!did NOT upgrade what" "!no action needed"
   rm -rf "$nst_home"
 
+  # ── the follow-ups are FIRST-RUN notes (owner, 2026-11-30) ────────────────
+  # A monthly refresh used to rewrite ~/PROVISION-NEXT-STEPS.md and re-arm the
+  # login notice every time. next_steps_wanted: yes on a first run (no lock), on
+  # a golden build, and while the file is still there; no once it was deleted
+  # after an earlier run. Driven with a scratch TARGET_HOME, like nst_case.
+  _nsw() {  # <home> [VAR=val ...] — prints 0 (wanted) or 1
+    local h="$1"; shift
+    env "$@" DRY_RUN=1 PROVISION_USER="$(id -un)" bash -c \
+      'source "$1"/provision/lib.sh >/dev/null 2>&1; TARGET_HOME="$2"; next_steps_wanted' _ "$HERE" "$h" >/dev/null 2>&1
+    echo $?
+  }
+  local nw nw1 nw2 nw3 nw4; nw="$(mktemp -d)"
+  nw1="$(_nsw "$nw")"                                   # fresh box
+  : > "$nw/versions.lock"; nw2="$(_nsw "$nw")"          # re-run, notes deleted
+  nw3="$(_nsw "$nw" GOLDEN_IMAGE=1)"                    # golden built on a clone
+  : > "$nw/PROVISION-NEXT-STEPS.md"; nw4="$(_nsw "$nw")" # re-run, notes still pending
+  if [ "$nw1" = 0 ] && [ "$nw2" = 1 ] && [ "$nw3" = 0 ] && [ "$nw4" = 0 ]; then
+    ok "next_steps_wanted — first run yes; refresh after the notes were deleted no; golden yes; notes still pending yes"
+  else bad "next_steps_wanted — first=$nw1 deleted=$nw2 golden=$nw3 pending=$nw4 (want 0/1/0/0)"; fi
+  rm -rf "$nw"
+  # Step 80 obeys the decision provision.sh exports, and provision.sh makes it
+  # BEFORE the steps run (after step 85 every run would look like a re-run)
+  # and gates its end-of-run print on the same answer.
+  local s80y s80n
+  s80y="$(env DRY_RUN=1 PROVISION_USER="$(id -un)" NEXT_STEPS_WANTED=1 bash "$HERE/provision/steps/80-next-steps.sh" 2>&1)"
+  s80n="$(env DRY_RUN=1 PROVISION_USER="$(id -un)" NEXT_STEPS_WANTED=0 bash "$HERE/provision/steps/80-next-steps.sh" 2>&1)"
+  if grep -qF 'write /' <<<"$s80y" && grep -qF 'PROVISION-NEXT-STEPS.md' <<<"$s80y" \
+     && grep -qF 'Post-provision notes: skipped' <<<"$s80n" && ! grep -qF '[would]' <<<"$s80n"; then
+    ok "step 80 — writes the notes + MOTD when wanted, touches nothing when not"
+  else bad "step 80 — wanted: $(printf %.80s "$s80y" | tr '\n' ' ') | not wanted: $(printf %.80s "$s80n" | tr '\n' ' ')"; fi
+  local pdec ploop pgate
+  pdec="$(grep -n 'if next_steps_wanted; then NEXT_STEPS_WANTED=1' "$HERE/provision/provision.sh" | head -1 | cut -d: -f1)"
+  ploop="$(grep -n 'for s in "\${STEPS\[@\]}"; do' "$HERE/provision/provision.sh" | head -1 | cut -d: -f1)"
+  pgate="$(grep -c 'if \[ "\$NEXT_STEPS_WANTED" = 1 \]; then' "$HERE/provision/provision.sh")"
+  if [ -n "$pdec" ] && [ -n "$ploop" ] && [ "$pdec" -lt "$ploop" ] && [ "$pgate" -ge 1 ]; then
+    ok "provision.sh — decides next_steps_wanted before the steps run, and gates the end-of-run follow-ups on it"
+  else bad "provision.sh — first-run decision at line ${pdec:-?} (steps loop ${ploop:-?}), print gates: $pgate"; fi
+
   # ── every step file is REGISTERED in provision.sh ─────────────────────────
   # provision.sh's STEPS array is hand-maintained, not a glob, so a new
   # steps/NN-*.sh is inert until it is added there — it shellchecks clean, it

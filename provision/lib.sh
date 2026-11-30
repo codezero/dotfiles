@@ -362,6 +362,28 @@ rootless_docker_ready() {
   [ -n "${TARGET_HOME:-}" ] && [ -f "$TARGET_HOME/.config/systemd/user/docker.service" ]
 }
 
+# next_steps_wanted — does this run write ~/PROVISION-NEXT-STEPS.md + the MOTD
+# pointer (step 80) and print the follow-ups at the end (provision.sh)? They are
+# FIRST-RUN notes (owner, 2026-11-30). Every run used to rewrite the file and
+# re-arm the login notice, so a monthly refresh told a box in use for months to
+# install Node and take its first kernel again, and undid "delete when done".
+# Yes when:
+#   - GOLDEN_IMAGE=1 — every clone boots into its first run (this also covers a
+#     golden built by re-running on a clone, S9, which already has a lock);
+#   - there is no ~/versions.lock — step 85 writes one on EVERY run, after step
+#     80, so before the steps run it exists only if an earlier run got that far;
+#   - the notes file is still there — not done yet, so refresh its text (it
+#     branches on machine state).
+# No once the user deleted the file after an earlier run: deleted stays deleted.
+# provision.sh evaluates this ONCE, before any step runs — after step 85 every
+# run would look like a re-run — and exports the answer as NEXT_STEPS_WANTED.
+next_steps_wanted() {
+  [ "${GOLDEN_IMAGE:-0}" = "1" ] && return 0
+  [ -n "${TARGET_HOME:-}" ] || return 0
+  [ -e "$TARGET_HOME/PROVISION-NEXT-STEPS.md" ] && return 0
+  [ ! -e "$TARGET_HOME/versions.lock" ]
+}
+
 # The manual post-provision follow-ups. ONE source of truth: provision.sh prints
 # this at the end of a normal run, and step 80 writes it to
 # ~/PROVISION-NEXT-STEPS.md (+ an MOTD pointer) — a GOLDEN build exits + wipes
