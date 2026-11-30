@@ -34,9 +34,9 @@
 # shellcheck disable=SC2034  # values are consumed by the scripts that source this file
 
 # ── git clones that ship code run by every shell ─────────────────────────────
-OMZ_SHA=b509b1c6ed0c1ba37de12cbd37f30b2b2f61193a     # omz HEAD 2026-11-03 (bumped 2026-11-03 from 17a2b4c: 2 commits, log reviewed via `pins.sh bump`)
-P10K_SHA=d05a1b00f9a61f9578bf9dc19b8451942dde8734                # romkatv/powerlevel10k      HEAD 2026-09-06
-ALACRITTY_THEME_SHA=95615789c5eddee1c5407a520cd9959a86fa4716     # alacritty-theme HEAD 2026-11-03 (bumped 2026-11-03 from a7c1c8b: 1 commits, log reviewed via `pins.sh bump`)
+OMZ_SHA=f8277e5043302a15094bedffcaca48e497fbcbac     # omz HEAD 2026-11-30 (bumped 2026-11-30 from b509b1c: 78 commits, log reviewed via `pins.sh bump`)
+P10K_SHA=50a35cc8d9f1488d18fb8aea6cddcfc31189cc9f     # p10k HEAD 2026-11-30 (bumped 2026-11-30 from d05a1b0: 10 commits, log reviewed via `pins.sh bump`)
+ALACRITTY_THEME_SHA=52d05307d64d988e16678f98f876b54592c2777f     # alacritty-theme HEAD 2026-11-30 (bumped 2026-11-30 from 9561578: 1 commits, log reviewed via `pins.sh bump`)
 OMZ_URL=https://github.com/ohmyzsh/ohmyzsh
 P10K_URL=https://github.com/romkatv/powerlevel10k
 ALACRITTY_THEME_URL=https://github.com/alacritty/alacritty-theme
@@ -44,8 +44,8 @@ ALACRITTY_THEME_URL=https://github.com/alacritty/alacritty-theme
 # ── installer scripts / binaries executed once ───────────────────────────────
 # Homebrew/install: the raw URL is pinned to a COMMIT (not HEAD) and the file
 # is verified against the hash recorded here before it runs.
-HOMEBREW_INSTALL_COMMIT=d6a2423c5973e04b45a5f17dc1948f6c9e5e651a     # 2026-11-04 (bumped from 8c82c081; diff reviewed via `pins.sh bump`)
-HOMEBREW_INSTALL_SHA256=5f333bbe53bc490e51e7ccb1df8779b3dd6ee73a1a7379efda216edb08ccb148     # sha256 of install.sh at that commit
+HOMEBREW_INSTALL_COMMIT=e09ddecb4d4f4a3e776c00c62e010276133d1eed     # 2026-11-30 (bumped from d6a2423c; diff reviewed via `pins.sh bump`)
+HOMEBREW_INSTALL_SHA256=34090c61925f5d5c4caca7f1f7089efac33056b1603b4d62b4671d8d22f28fb3     # sha256 of install.sh at that commit
 HOMEBREW_INSTALL_URL="https://raw.githubusercontent.com/Homebrew/install/$HOMEBREW_INSTALL_COMMIT/install.sh"
 
 # rustup: NOT sh.rustup.rs (a script that downloads whatever rustup-init is
@@ -61,7 +61,7 @@ rustup_init_sha256() { local v; v="RUSTUP_INIT_SHA256_$(uname -m)"; echo "${!v:-
 # Claude Code: claude.ai/install.sh is a 302 to this bootstrap script. Pinned by
 # hash; when Anthropic changes it the step refuses and says to review + re-pin.
 CLAUDE_BOOTSTRAP_URL=https://downloads.claude.ai/claude-code-releases/bootstrap.sh
-CLAUDE_BOOTSTRAP_SHA256=3a68d3406cf674e17bed1733a4dcf37805e2e47d87417700007d7e1aa766a944
+CLAUDE_BOOTSTRAP_SHA256=2c5506d110560bf618bbe88f678f2c2a0047c86a9c6585fc84976120b1de0b44     # 2026-11-30 (bumped from 3a68d340; script read via `pins.sh bump`)
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 # clone_pinned URL SHA DEST — DEST ends up a checkout of EXACTLY that commit,
