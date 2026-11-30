@@ -18,6 +18,8 @@
 # Policy (unchanged from the two originals):
 #   - manifest entries may be files or whole dirs; unsafe entries are skipped
 #   - identical content already in place → left alone (no backup churn)
+#   - a SEED entry (.claude/settings.json) that already exists → left alone:
+#     the app that rewrites it owns it after the first install
 #   - a DIFFERENT real file/dir → moved to <dest>.backup.<epoch>, once
 #   - --copy: cp -a (self-contained; sticky — a later symlink run leaves copies)
 #     default: ln -sfn (repo stays the source of truth)
@@ -48,9 +50,23 @@ fi
 [ -r "$SRC/dotfiles.list" ] || { echo "dotfiles-install: cannot read $SRC/dotfiles.list (is the repo readable by $(id -un)?)" >&2; exit 2; }
 
 # True if src and dst already hold identical content (file OR whole dir tree).
+# lazy-lock.json is not compared (2026-11-30): the repo deliberately does not
+# ship nvim's lock (plugins track latest on a fresh box), and LazyVim writes one
+# into ~/.config/nvim on first start — so every refresh of a copy-mode box
+# moved the whole, otherwise identical, nvim tree to a .backup.
 unchanged() {
-  if [ -d "$1" ]; then diff -rq "$1" "$2" >/dev/null 2>&1; else cmp -s "$1" "$2"; fi
+  if [ -d "$1" ]; then diff -rq --exclude=lazy-lock.json "$1" "$2" >/dev/null 2>&1; else cmp -s "$1" "$2"; fi
 }
+
+# SEED entries are installed only when missing, then left alone (2026-11-30).
+# Claude Code rewrites ~/.claude/settings.json with the user's runtime
+# preferences (effort level, notifications, …) and owns it after the first
+# install; every refresh used to back it up and put the repo's copy back,
+# silently dropping them. One exception: a --copy run still replaces the
+# installer's OWN symlink to the repo with a copy — same content, and without
+# it a box switched to copies would keep a link that dies with the repo.
+SEED_ENTRIES=" .claude/settings.json "
+is_seed() { case "$SEED_ENTRIES" in *" $1 "*) return 0 ;; esac; return 1; }
 
 # Every path component between $HOME and the entry must be a real directory —
 # a symlink anywhere in the chain is refused, never followed.
@@ -73,6 +89,13 @@ while IFS= read -r f; do
   [ -e "$src" ] || { echo "    skip (missing in repo): $f"; continue; }
   if ! parents_are_real "$f"; then
     echo "    REFUSED $dest — a parent directory is a symlink (would not follow it)" >&2; rc=1; continue
+  fi
+  # A seed that is present belongs to the app — unless it is our own link and
+  # this run makes copies. Absent (or a dangling link) falls through: install.
+  if is_seed "$f" && [ -e "$dest" ] \
+     && ! { [ "$COPY" = 1 ] && [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ]; }; then
+    [ "$DRY" = 1 ] && echo "    [would] keep $dest (installed once; the app owns it now)"
+    continue
   fi
   if [ "$DRY" = 1 ]; then
     if [ "$COPY" = 1 ]; then echo "    [would] copy $src -> $dest (self-contained)"

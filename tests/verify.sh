@@ -269,7 +269,8 @@ v_mode() {  # $1 = symlink|copy
   # afterwards: it rewrites the file with runtime preferences (model,
   # notification flags, autocompact, an expanded $HOME), so it drifts by
   # design like .config/nvim — presence is asserted (v_core), content is not.
-  # Found on the adopted Gen-3 clone, 2026-09-13.
+  # Found on the adopted Gen-3 clone, 2026-09-13. Since 2026-11-30 the
+  # installer treats it as a seed too (installed only when missing).
   local f bad_n=0
   while IFS= read -r f; do
     [ -f "$HERE/$f" ] || continue          # skip dirs + entries missing from the repo

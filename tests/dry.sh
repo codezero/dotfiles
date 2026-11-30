@@ -1089,6 +1089,39 @@ cmd_dry() {
     ok "dotfiles-install — a symlinked parent (~/.config -> elsewhere) is REFUSED, nothing written through it, exit non-zero"
   else bad "dotfiles-install — followed a symlinked parent (rc=$drc): $(ls -A "$dh/elsewhere" 2>/dev/null | head -2)"; fi
   rm -rf "$dh"
+  # Refresh churn (2026-11-30): every copy-mode refresh backed up and replaced
+  # ~/.claude/settings.json (dropping the preferences Claude Code writes there)
+  # and the whole ~/.config/nvim (only because LazyVim's lazy-lock.json is in
+  # it). settings.json is now a SEED — installed when missing, then the app's —
+  # and the tree comparison ignores lazy-lock.json and nothing else.
+  local sh sj sbk; sh="$(mktemp -d)"; sj="$sh/.claude/settings.json"
+  HOME="$sh" bash "$HERE/dotfiles-install.sh" --copy --src "$HERE" >/dev/null 2>&1
+  local s_seed=no; cmp -s "$sj" "$HERE/.claude/settings.json" && s_seed=yes
+  printf '{"effortLevel":"xhigh"}\n' > "$sj"; printf '{}\n' > "$sh/.config/nvim/lazy-lock.json"
+  HOME="$sh" bash "$HERE/dotfiles-install.sh" --copy --src "$HERE" >/dev/null 2>&1
+  local s_kept=no; [ "$(cat "$sj")" = '{"effortLevel":"xhigh"}' ] && [ -f "$sh/.config/nvim/lazy-lock.json" ] \
+    && ! ls -d "$sj".backup.* "$sh/.config/nvim.backup."* >/dev/null 2>&1 && s_kept=yes
+  printf -- '-- local edit\n' >> "$sh/.config/nvim/init.lua"
+  HOME="$sh" bash "$HERE/dotfiles-install.sh" --copy --src "$HERE" >/dev/null 2>&1
+  sbk="$(ls -d "$sh/.config/nvim.backup."* 2>/dev/null | wc -l)"
+  rm -f "$sj"; HOME="$sh" bash "$HERE/dotfiles-install.sh" --copy --src "$HERE" >/dev/null 2>&1
+  local s_back=no; cmp -s "$sj" "$HERE/.claude/settings.json" && s_back=yes
+  if [ "$s_seed" = yes ] && [ "$s_kept" = yes ] && [ "$sbk" = 1 ] && [ "$s_back" = yes ]; then
+    ok "dotfiles-install — settings.json seeded once then left to Claude Code; nvim's lazy-lock.json alone causes no backup, a real nvim edit still does"
+  else bad "dotfiles-install — seeded=$s_seed kept-on-refresh=$s_kept nvim-backups-after-real-edit=$sbk (want 1) re-seeded-when-missing=$s_back"; fi
+  # ...and the installer's own LINK is not the app's: a box built in symlink mode
+  # and later switched to copies gets a real file (same content), not a link
+  # that dies with the repo. A symlink-mode re-run leaves the link alone.
+  rm -rf "$sh"; sh="$(mktemp -d)"; sj="$sh/.claude/settings.json"
+  HOME="$sh" bash "$HERE/dotfiles-install.sh" --src "$HERE" >/dev/null 2>&1
+  local s_link=no; [ -L "$sj" ] && [ "$(readlink "$sj")" = "$HERE/.claude/settings.json" ] && s_link=yes
+  HOME="$sh" bash "$HERE/dotfiles-install.sh" --src "$HERE" >/dev/null 2>&1
+  [ -L "$sj" ] || s_link=no
+  HOME="$sh" bash "$HERE/dotfiles-install.sh" --copy --src "$HERE" >/dev/null 2>&1
+  if [ "$s_link" = yes ] && [ -f "$sj" ] && [ ! -L "$sj" ] && cmp -s "$sj" "$HERE/.claude/settings.json"; then
+    ok "dotfiles-install — a seed's own symlink stays on a symlink re-run and becomes a copy on a --copy run"
+  else bad "dotfiles-install — seed link: linked-and-kept=$s_link, after --copy: $( [ -L "$sj" ] && echo 'still a link' || echo 'file' )"; fi
+  rm -rf "$sh"
   if grep -q 'id -u)" = 0' "$HERE/dotfiles-install.sh" && grep -q 'refusing to run as root' "$HERE/dotfiles-install.sh"; then
     ok "dotfiles-install — refuses uid 0 (provision runs it via as_user)"
   else bad "dotfiles-install — the uid-0 refusal is gone"; fi

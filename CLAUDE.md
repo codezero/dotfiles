@@ -196,8 +196,9 @@ repo mirrors `$HOME` layout.
   provisions** — a stale id is silently dropped by GNOME, which is how a dock ends up missing
   an app.
 - `.claude/settings.json` is installed from the repo but **owned by Claude Code afterwards**
-  (it rewrites runtime preferences), so `v_mode` asserts its presence, not its content —
-  exactly like `.config/nvim`.
+  (it rewrites runtime preferences), so it is a **seed**: `dotfiles-install.sh` installs it only
+  when missing, and `v_mode` asserts its presence, not its content — like `.config/nvim`, whose
+  comparison ignores LazyVim's `lazy-lock.json`, so neither is churned into a `.backup` by a refresh.
 - `.gitignore` keeps `.claude/` out **except** those two tracked files, and blocks the AI/API
   token files (`**/auth.json`, `**/.credentials.json`, `.claude.json`, `.codex/`, …).
 - Configs with hardcoded `/home/<user>` paths are templated to `$HOME`, so they survive a

@@ -102,7 +102,9 @@ change is no longer in effect.
 Two exceptions:
 - A VM built **from scratch in symlink mode** (not a golden clone): the files in your home
   *are* links into the repo checkout. Edit them there, and commit to your fork.
-- Claude Code rewrites `~/.claude/settings.json` itself, so expect a backup of that one after a refresh.
+- Claude Code rewrites `~/.claude/settings.json` itself, so the repo's copy is installed only when
+  the file is missing — a refresh leaves yours alone. Change it through Claude Code, or delete it
+  to get the repo's back.
 
 ## The monthly refresh
 

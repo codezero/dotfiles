@@ -10,6 +10,8 @@
 #   - copy / override (DOTFILES_COPY=1, or GOLDEN_IMAGE=1, or install.sh --copy):
 #     self-contained; the repo can be deleted afterwards, but edits no longer
 #     flow back to the repo.
+# .claude/settings.json is a SEED: installed only when missing, because Claude
+# Code rewrites it with the user's preferences (dotfiles-install.sh SEED_ENTRIES).
 .zshrc
 .p10k.zsh
 .gitconfig
