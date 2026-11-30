@@ -5,6 +5,23 @@
 # external assessment's last open item. Shared helpers: tests/lib.sh.
 
 # ── verify (on-box end-state audit) ─────────────────────────────────────────
+# Step 80's notes (~/PROVISION-NEXT-STEPS.md) are first-run notes, and deleting
+# them is the documented cleanup — so a check on their CONTENT runs only while
+# the file exists, and a missing file is a skip that says why (2026-11-30: a
+# tidied box failed `verify` on a file it was told to delete, and the negated
+# checks passed on it vacuously — grep on a missing file is "no match"). Every
+# content check goes through these two; the dry tier asserts none reads the
+# file directly. v_golden_clone still REQUIRES the file: a first-boot clone has
+# had no chance to delete it.
+notes_check() {    # <description> <fixed string> — the notes contain it
+  local n="$HOME/PROVISION-NEXT-STEPS.md"
+  if [ -f "$n" ]; then check "$1" grep -qF -- "$2" "$n"; else skip "$1 — notes deleted after reading (the documented cleanup)"; fi
+}
+notes_checkno() {  # <description> <fixed string> — the notes do NOT contain it
+  local n="$HOME/PROVISION-NEXT-STEPS.md"
+  if [ -f "$n" ]; then checkno "$1" grep -qF -- "$2" "$n"; else skip "$1 — notes deleted after reading (the documented cleanup)"; fi
+}
+
 # Terminfo for INBOUND ssh — shared by v_core and v_installsh, because BOTH
 # entry points install kitty-terminfo + ncurses-term and both produce boxes
 # whose whole purpose is to be ssh'd into. It lives here rather than being
@@ -65,7 +82,11 @@ EOF
   check "claude installed"         test -x "$HOME/.local/bin/claude"
   check "docker CLI"               command -v docker
   check "step 85 versions.lock"     test -s "$HOME/versions.lock"
-  check "step 80 notes file"       test -f "$HOME/PROVISION-NEXT-STEPS.md"
+  # Present, or deleted after reading — nothing can tell that from "never
+  # written", so absence is a skip, not a pass. The root-owned MOTD drop-in
+  # below outlives the cleanup and stays the evidence that step 80 ran.
+  if [ -f "$HOME/PROVISION-NEXT-STEPS.md" ]; then ok "step 80 notes file"
+  else skip "step 80 notes file — deleted after reading (the documented cleanup)"; fi
   check "step 80 MOTD drop-in"     test -x /etc/update-motd.d/99-provision-next-steps
   # The pointer bakes in an absolute path under a 0750 home, so it must name the
   # owner and how another account reads it — otherwise every non-target user
@@ -158,8 +179,7 @@ v_gui() {  # GUI installs — present only when gui_wanted (full, not headless)
     bash -c '[ -r /usr/share/zsh/vendor-completions/_alacritty ]'
   check "flatpak + flathub"        bash -c 'flatpak remotes 2>/dev/null | grep -q flathub'
   # The notes must say the font IS installed — v_no_gui asserts the opposite.
-  check "notes say the font is installed system-wide" \
-    bash -c 'grep -q "installed system-wide" "$HOME/PROVISION-NEXT-STEPS.md"'
+  notes_check "notes say the font is installed system-wide" "installed system-wide"
 }
 
 v_minimal_cli() {  # the lean box's whole claim is what it did NOT install
@@ -182,10 +202,8 @@ v_no_gui() {  # shared by `minimal` and `full headless`: every GUI install absen
   # The notes must not CLAIM the font is installed (step 36 was skipped), but
   # must explain the tofu you'd see in a terminal opened ON this box — and name
   # the flag that skipped it, which is the box's own record of how it was built.
-  check   "notes carry the no-Nerd-Font note" \
-    bash -c 'grep -q "No Nerd Font on this box" "$HOME/PROVISION-NEXT-STEPS.md"'
-  checkno "notes do NOT claim the font is installed" \
-    bash -c 'grep -q "installed system-wide" "$HOME/PROVISION-NEXT-STEPS.md"'
+  notes_check   "notes carry the no-Nerd-Font note" "No Nerd Font on this box"
+  notes_checkno "notes do NOT claim the font is installed" "installed system-wide"
   checkno "MesloLGS ABSENT system-wide" \
     bash -c 'ls /usr/local/share/fonts/MesloLGS-NF/*.ttf'
 }
@@ -312,13 +330,17 @@ v_rootless() {
   check "linger enabled" bash -c 'loginctl show-user "$USER" -p Linger 2>/dev/null | grep -q yes'
   # F item 10: on a box where rootless actually came up, the follow-ups must not
   # still recite the how-to-set-it-up recipe.
-  check "notes file has no stale rootless recipe" \
-    bash -c '! grep -q "choose ONE" "$HOME/PROVISION-NEXT-STEPS.md"'
+  notes_checkno "notes file has no stale rootless recipe" "choose ONE"
 }
 
 v_golden_clone() {
   hdr "verify: golden clone (a freshly booted clone — once adopted, audit with: verify copy full desktop)"
   check  "machine-id regenerated (non-empty)" test -s /etc/machine-id
+  # v_core accepts a deleted notes file (the documented cleanup); a FIRST-BOOT
+  # clone cannot have deleted it yet, so here it is required — finalize keeps it
+  # by construction, and it is this clone's only copy of the follow-ups.
+  check  "step 80 notes file present (a first-boot clone has its follow-ups)" \
+    test -f "$HOME/PROVISION-NEXT-STEPS.md"
   # Host keys only matter where sshd exists. finalize removes them
   # unconditionally; a desktop golden has no openssh-server (not in apt.list),
   # so "absent" is correct there — the Gen-3 clone showed exactly that.

@@ -1176,6 +1176,32 @@ cmd_dry() {
     else bad "verify — 'zsh starts clean' cannot tell a noisy start from a silent one"; fi
     rm -rf "$zfake"
   else skip "verify — zsh-starts-clean helper (script(1) not installed here)"; fi
+  # verify's checks on step 80's notes (2026-11-30): deleting the notes is the
+  # documented cleanup, so a content check runs only while they exist — a
+  # missing file is a skip, never a failure, and never a vacuous pass of a
+  # negated check (grep on a missing file is "no match"). Driven with a scratch
+  # HOME: present + matching / present + not matching / absent, both helpers.
+  local nh nout; nh="$(mktemp -d)"; printf 'the font is installed system-wide\n' > "$nh/PROVISION-NEXT-STEPS.md"
+  nout="$( HOME="$nh"; notes_check c1 "installed system-wide"; notes_check c2 "choose ONE"
+           notes_checkno n1 "choose ONE"; notes_checkno n2 "installed system-wide"
+           rm -f "$HOME/PROVISION-NEXT-STEPS.md"; notes_check c3 "installed system-wide"; notes_checkno n3 "choose ONE" )"
+  nout="$(sed 's/\x1b\[[0-9;]*m//g' <<<"$nout")"
+  if grep -q '✓ c1$' <<<"$nout" && grep -q '✗ c2$' <<<"$nout" && grep -q '✓ n1$' <<<"$nout" && grep -q '✗ n2$' <<<"$nout" \
+     && grep -q -- '- c3 — notes deleted' <<<"$nout" && grep -q -- '- n3 — notes deleted' <<<"$nout"; then
+    ok "verify — notes checks pass/fail on the content while the file exists and skip once it is deleted"
+  else bad "verify — notes checks: $(tr '\n' ' ' <<<"$nout")"; fi
+  rm -rf "$nh"
+  # ...and every content check goes through those helpers: no other line in
+  # verify.sh may grep the notes file itself (the four that did are why a
+  # tidied box failed, or passed vacuously).
+  local ndirect; ndirect="$(grep -nE 'grep [^|]*PROVISION-NEXT-STEPS\.md' "$HERE/tests/verify.sh" || true)"
+  if [ -z "$ndirect" ]; then ok "verify — no check reads the notes file except through notes_check/notes_checkno"
+  else bad "verify — reads the notes file directly:$(printf '\n    %s' "$ndirect")"; fi
+  # The one place absence IS a failure: a first-boot clone cannot have deleted
+  # its notes yet, so the golden-clone audit still requires them.
+  if sed -n "/^v_golden_clone() {/,/^}/p" "$HERE/tests/verify.sh" | grep -qF 'test -f "$HOME/PROVISION-NEXT-STEPS.md"'; then
+    ok "verify — the golden-clone audit still requires the notes file (first boot: nothing deleted yet)"
+  else bad "verify — v_golden_clone no longer requires ~/PROVISION-NEXT-STEPS.md"; fi
   # The modern-defaults keys and the global ignore hook (2026-09-13). One
   # representative from each concern: a behaviour key, the ignore file the
   # manifest ships, and the delta feature lazygit's config selects by name.
