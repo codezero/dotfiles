@@ -44,7 +44,7 @@ ALACRITTY_THEME_URL=https://github.com/alacritty/alacritty-theme
 # ── installer scripts / binaries executed once ───────────────────────────────
 # Homebrew/install: the raw URL is pinned to a COMMIT (not HEAD) and the file
 # is verified against the hash recorded here before it runs.
-HOMEBREW_INSTALL_COMMIT=8c82c081753d4263da0cfe615ef8d9433425f22b     # 2026-11-03 (bumped from 85d1a3fc; diff reviewed via `pins.sh bump`)
+HOMEBREW_INSTALL_COMMIT=d6a2423c5973e04b45a5f17dc1948f6c9e5e651a     # 2026-11-04 (bumped from 8c82c081; diff reviewed via `pins.sh bump`)
 HOMEBREW_INSTALL_SHA256=5f333bbe53bc490e51e7ccb1df8779b3dd6ee73a1a7379efda216edb08ccb148     # sha256 of install.sh at that commit
 HOMEBREW_INSTALL_URL="https://raw.githubusercontent.com/Homebrew/install/$HOMEBREW_INSTALL_COMMIT/install.sh"
 
@@ -52,9 +52,9 @@ HOMEBREW_INSTALL_URL="https://raw.githubusercontent.com/Homebrew/install/$HOMEBR
 # current). The versioned binary from static.rust-lang.org/rustup/archive, whose
 # hash is recorded HERE — upstream's .sha256 file is same-host and is only used
 # when bumping, to fill these in.
-RUSTUP_VERSION=1.29.2     # 2026-10-22 (bumped from 1.29.1 via `pins.sh bump`)
-RUSTUP_INIT_SHA256_aarch64=a9c168dbea81a84671c6b7a5c1795cb0eb699020110d107ddfca427bd797e697     # from upstream .sha256, 1.29.2
-RUSTUP_INIT_SHA256_x86_64=5be191e8c70a5007074254cb74d78dbfdd25cd5a61c27de7b8e5410122ec24f4     # from upstream .sha256, 1.29.2
+RUSTUP_VERSION=1.29.3     # 2026-11-04 (bumped from 1.29.2 via `pins.sh bump`)
+RUSTUP_INIT_SHA256_aarch64=9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282     # from upstream .sha256, 1.29.3
+RUSTUP_INIT_SHA256_x86_64=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55     # from upstream .sha256, 1.29.3
 rustup_init_url() { echo "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/$(uname -m)-unknown-linux-gnu/rustup-init"; }
 rustup_init_sha256() { local v; v="RUSTUP_INIT_SHA256_$(uname -m)"; echo "${!v:-}"; }
 
