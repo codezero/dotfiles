@@ -45,6 +45,7 @@ if dry; then
   would "scrub auths/credHelpers from ~/.docker/config.json (keep currentContext; rm file if unscrubbable)"
   would "rm ALL private keys in ~/.ssh (id_* + any file containing 'PRIVATE KEY') + known_hosts + authorized_keys (always — a cloud clone gets keys from cloud-init, a local clone logs in at the console)"
   would "rm the <dotfile>.backup.<ts> files step 60 / install.sh left for every dotfiles.list entry"
+  would "rm ~/.oh-my-zsh/cache/.zsh-update (each clone's omz reminder clock starts at its own first shell)"
   would "truncate /etc/machine-id; rm /var/lib/dbus/machine-id; rm /etc/ssh/ssh_host_*"
   would "cloud-init clean --logs --seed; rm -rf /var/lib/cloud/*"
   would "scan $TARGET_HOME + /root for a leftover repo clone / *.log and WARN (never delete)"
@@ -90,6 +91,12 @@ for acct in "${ACCOUNTS[@]}"; do
     case "$e" in ""|/*|*..*) continue ;; esac
     as_owner "$owner" "rm -rf \"\$HOME/$e\".backup.* 2>/dev/null; true"
   done
+  # omz's update-reminder clock: step 60 set it to the BUILD day. Removed, so
+  # each clone's first shell starts its own (omz writes a missing file and
+  # stays quiet) — otherwise a clone made from an image older than 30 days
+  # would remind from its first login, and fail its own first-boot audit's
+  # "zsh starts clean".
+  as_owner "$owner" 'rm -f "$HOME/.oh-my-zsh/cache/.zsh-update" 2>/dev/null; true'
   as_owner "$owner" 'dc="$HOME/.docker/config.json"; [ -f "$dc" ] || exit 0
     jq=$(command -v jq || ls /home/linuxbrew/.linuxbrew/bin/jq 2>/dev/null)
     if [ -n "$jq" ] && "$jq" "del(.auths,.credsStore,.credHelpers,.HttpHeaders)" "$dc" > "$dc.tmp" 2>/dev/null; then mv "$dc.tmp" "$dc"

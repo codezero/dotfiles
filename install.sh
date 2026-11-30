@@ -127,6 +127,10 @@ export ZSH="$HOME/.oh-my-zsh"
 clone_pinned "$OMZ_URL" "$OMZ_SHA" "$ZSH" \
   || { echo "    oh-my-zsh clone/converge failed (see provision/pins.sh)" >&2; exit 1; }
 [ -f "$ZSH/oh-my-zsh.sh" ] || { echo "    oh-my-zsh incomplete: $ZSH/oh-my-zsh.sh missing" >&2; exit 1; }
+# This run is the box's update act: restart omz's 30-day reminder clock
+# (provision/pins.sh omz_reminder_reset says why it never restarts by itself).
+omz_reminder_reset "$ZSH" \
+  || echo "    warning: could not restart oh-my-zsh's update-reminder clock — the reminder may show early" >&2
 
 echo "==> [4/7] Powerlevel10k theme"
 ZSH_CUSTOM="${ZSH_CUSTOM:-$ZSH/custom}"

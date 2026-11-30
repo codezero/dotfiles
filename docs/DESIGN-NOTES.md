@@ -237,6 +237,13 @@ gets written down, check the same commit that something goes red when it stops b
   The third rehearsal build went through clean, and its clone passed `verify S8` 106/0/0.
 - **`setsid` does not simulate cloud-init** — `logname` resolves from the audit loginuid, which
   survives it. Only a systemd unit (or real cloud-init) has none.
+- **A first-boot audit cannot see a 30-day bug.** oh-my-zsh's "time to update" reminder, set to
+  the monthly cadence, printed at every shell start from day 30 on, whatever the pin: the
+  pinned checkout is detached with no local `master`, so omz's update check assumes an update,
+  and the only paths that restart its clock can never run there. Every golden clone passed its
+  first-boot `verify` and then nagged a month later; the daily box did from 2026-11-07 until
+  the clock was made the repo's to restart (provision runs and `bump omz`; finalize clears it
+  so each clone's starts at its first shell).
 
 ---
 

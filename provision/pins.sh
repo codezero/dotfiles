@@ -134,6 +134,25 @@ fetch_pinned() {
   fi
 }
 
+# omz_reminder_reset DIR — restart oh-my-zsh's 30-day update-reminder clock
+# (2026-11-30). .zshrc sets omz's updater to remind, never act. On a pinned
+# checkout that clock never restarted by itself: the checkout is detached with
+# no local master, so omz's is_update_available fails `git rev-parse master`
+# and assumes an update, and the only two paths that rewrite LAST_EPOCH ("no
+# update available", a real update) cannot run here. 30 days after a box's
+# first shell the reminder printed at EVERY shell start, forever, whatever the
+# pin — the daily box from 2026-11-07, which also turned verify's "zsh starts
+# clean" red. The repo's update act is a provision run or a `bump omz`, so each
+# one calls this: the reminder now means "30 days since this box was last
+# refreshed or bumped". Same file and format omz's own update_last_updated_file
+# writes (whole days since the epoch); omz.sh's default ZSH_CACHE_DIR is
+# $ZSH/cache, and .zshrc does not move it.
+omz_reminder_reset() {
+  local zsh="$1"
+  [ -f "$zsh/oh-my-zsh.sh" ] || { echo "omz_reminder_reset: '$zsh' is not an oh-my-zsh checkout" >&2; return 2; }
+  mkdir -p "$zsh/cache" && printf 'LAST_EPOCH=%s\n' "$(( $(date +%s) / 86400 ))" > "$zsh/cache/.zsh-update"
+}
+
 # ── bump — the cadence, as one command (2026-09-21) ──────────────────────────
 #   bash pins.sh bump [--check] omz|p10k|alacritty-theme|brew-installer|claude-bootstrap|rustup|all
 # For each pin: look upstream, show what changed since the pin (the git log for
@@ -164,7 +183,11 @@ _bump_clone() {  # NAME VAR URL DEST — a git pin
   old="$(_pin_get "$var")"
   new="$(git ls-remote "$url" HEAD 2>/dev/null | cut -f1)"
   [ -n "$new" ] || { echo "bump $name: cannot reach $url" >&2; return 1; }
-  if [ "$new" = "$old" ]; then echo "bump $name: at upstream HEAD (${old:0:12}) — nothing to do"; return 0; fi
+  if [ "$new" = "$old" ]; then
+    echo "bump $name: at upstream HEAD (${old:0:12}) — nothing to do"
+    [ "$name" = omz ] && _bump_omz_clock "$dest" "$old"
+    return 0
+  fi
   # The review: every commit between the pin and HEAD. Shallow-fetch HEAD and
   # deepen until the pin is reachable (GitHub serves commits by SHA).
   t="$(mktemp -d)"; git -C "$t" init -q && git -C "$t" remote add origin "$url" \
@@ -181,7 +204,18 @@ _bump_clone() {  # NAME VAR URL DEST — a git pin
     if clone_pinned "$url" "$new" "$dest"; then echo "   converged $dest to ${new:0:12}"
     else echo "   pin rewritten, but $dest was NOT moved to it (see above) — fix the checkout, then re-run the box's recipe" >&2; return 1; fi
   fi
+  [ "$name" = omz ] && _bump_omz_clock "$dest" "$new"
   return 3
+}
+# A `bump omz` is the review omz's reminder asks for, whether or not it found
+# news, so it restarts the clock — but only on a checkout that IS at the pin
+# (one that could not be moved keeps reminding, rightly), and never under
+# --check, which only reports. Always returns 0: a clock that failed to reset
+# is a reminder shown early, not a failed bump.
+_bump_omz_clock() {  # DEST SHA
+  [ "$CHECK" = 0 ] && [ -d "$1/.git" ] && [ "$(git -C "$1" rev-parse HEAD 2>/dev/null)" = "$2" ] || return 0
+  omz_reminder_reset "$1" || echo "   (could not restart omz's update-reminder clock in $1)" >&2
+  return 0
 }
 _bump_brew() {
   local old new t1 t2 h
@@ -319,5 +353,5 @@ bump() {
 # Run as a command (steps invoke it inside `as_user`, where sourced functions
 # are out of reach); a no-op when sourced.
 case "${1:-}" in
-  clone_pinned|fetch_pinned|bump) [ "${BASH_SOURCE[0]}" = "$0" ] && "$@" ;;
+  clone_pinned|fetch_pinned|omz_reminder_reset|bump) [ "${BASH_SOURCE[0]}" = "$0" ] && "$@" ;;
 esac

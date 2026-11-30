@@ -65,12 +65,12 @@ cmd_dry() {
     "step: 85-versions-lock.sh" "versions-lock.sh emit -o" "[flags: PROFILE=full" \
     "installer pinned to Homebrew/install@" "rustup/archive/" "fetch_pinned 'https://downloads.claude.ai/claude-code-releases/bootstrap.sh'" \
     "clone_pinned 'https://github.com/ohmyzsh/ohmyzsh'" "clone_pinned 'https://github.com/romkatv/powerlevel10k'" \
-    "clone_pinned 'https://github.com/alacritty/alacritty-theme'"
+    "clone_pinned 'https://github.com/alacritty/alacritty-theme'" "omz_reminder_reset"
   dry_case "desktop" 0 INSTALL_DESKTOP=1 -- \
     "!GNOME dconf: skipped"
   dry_case "golden" 0 GOLDEN_IMAGE=1 -- \
     "truncate /etc/machine-id" "copy " "!symlink " "!power off as the last action" \
-    "scrub EVERY account (uid >= 1000" "authorized_keys (always" "backup.<ts> files" \
+    "scrub EVERY account (uid >= 1000" "authorized_keys (always" "backup.<ts> files" ".zsh-update" \
     "no private key in any home or /root outside the software folders this repo installs" "!restart apt-daily.timer"
   dry_case "plain run restores the apt timers" 0 -- \
     "restart apt-daily.timer + apt-daily-upgrade.timer"
@@ -658,6 +658,64 @@ cmd_dry() {
     bad "clone_pinned — replaced a non-checkout directory"
   elif [ -f "$jt/plain/file" ]; then ok "clone_pinned — refuses a non-empty non-checkout dir and leaves it intact"
   else bad "clone_pinned — refused but WIPED the non-checkout dir"; fi
+  # omz_reminder_reset (2026-11-30). On a pinned checkout (detached, no local
+  # master) omz's 30-day reminder never restarted, so once due it printed at
+  # every shell start, forever. The helper writes omz's own format and refuses
+  # a dir that is not an omz checkout; every update act must call it — a
+  # forgotten call shows up only 30 days later, so each site is asserted.
+  local ot oday; ot="$(mktemp -d)"; oday="LAST_EPOCH=$(( $(date +%s) / 86400 ))"
+  mkdir -p "$ot/fake" && : > "$ot/fake/oh-my-zsh.sh"
+  if bash "$HERE/provision/pins.sh" omz_reminder_reset "$ot/fake" >/dev/null 2>&1 \
+     && [ "$(cat "$ot/fake/cache/.zsh-update")" = "$oday" ]; then
+    ok "omz_reminder_reset — writes today's LAST_EPOCH to cache/.zsh-update, omz's own format"
+  else bad "omz_reminder_reset — did not write '$oday' to cache/.zsh-update"; fi
+  mkdir -p "$ot/plain"
+  if bash "$HERE/provision/pins.sh" omz_reminder_reset "$ot/plain" >/dev/null 2>&1 || [ -e "$ot/plain/cache" ]; then
+    bad "omz_reminder_reset — wrote into a dir that is not an oh-my-zsh checkout"
+  else ok "omz_reminder_reset — refuses a dir that is not an oh-my-zsh checkout and writes nothing"; fi
+  # `bump omz` restarts the clock, for real and offline: `git ls-remote` works
+  # on a local path, so the actual _bump_clone runs against a scratch "omz"
+  # repo (two commits holding oh-my-zsh.sh) and a scratch checkout at the old
+  # pin. Converge → clock restarted; --check → not touched; already at
+  # upstream → still restarted (the bump is the review the reminder asks for).
+  git -C "$ot" init -q -b master src && ( cd "$ot/src" && : > oh-my-zsh.sh && git add oh-my-zsh.sh \
+    && git -c user.name=t -c user.email=t@t commit -qm one && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m two )
+  git -C "$ot/src" config uploadpack.allowReachableSHA1InWant true
+  local osha1 osha2 obc ock oat
+  osha1="$(git -C "$ot/src" rev-parse HEAD~1)"; osha2="$(git -C "$ot/src" rev-parse HEAD)"
+  cp "$HERE/provision/pins.sh" "$ot/pins.sh"
+  ( source "$ot/pins.sh"; _pin_set OMZ_SHA "$osha1" "test" ) \
+    && bash "$HERE/provision/pins.sh" clone_pinned "$ot/src" "$osha1" "$ot/omz" >/dev/null 2>&1
+  ( cd "$ot" && bash -c 'source ./pins.sh; CHECK=1; _bump_clone omz OMZ_SHA "$1" "$2"' _ "$ot/src" "$ot/omz" ) >/dev/null 2>&1
+  ock=no; [ -e "$ot/omz/cache/.zsh-update" ] && ock=yes
+  ( cd "$ot" && bash -c 'source ./pins.sh; CHECK=0; _bump_clone omz OMZ_SHA "$1" "$2"' _ "$ot/src" "$ot/omz" ) >/dev/null 2>&1; obc=$?
+  local oconv=no; [ "$(git -C "$ot/omz" rev-parse HEAD)" = "$osha2" ] && [ "$(cat "$ot/omz/cache/.zsh-update" 2>/dev/null)" = "$oday" ] && oconv=yes
+  rm -f "$ot/omz/cache/.zsh-update"
+  # --check at upstream is the one path where a check run reaches the clock
+  # code at all (with news it returns before converging) — so test it there.
+  ( cd "$ot" && bash -c 'source ./pins.sh; CHECK=1; _bump_clone omz OMZ_SHA "$1" "$2"' _ "$ot/src" "$ot/omz" ) >/dev/null 2>&1
+  [ -e "$ot/omz/cache/.zsh-update" ] && ock=yes
+  ( cd "$ot" && bash -c 'source ./pins.sh; CHECK=0; _bump_clone omz OMZ_SHA "$1" "$2"' _ "$ot/src" "$ot/omz" ) >/dev/null 2>&1
+  oat=no; [ "$(cat "$ot/omz/cache/.zsh-update" 2>/dev/null)" = "$oday" ] && oat=yes
+  if [ "$obc" = 3 ] && [ "$oconv" = yes ] && [ "$ock" = no ] && [ "$oat" = yes ]; then
+    ok "pins.sh bump omz — restarts omz's reminder clock on converge and at upstream, never under --check"
+  else bad "pins.sh bump omz — clock: converge rc=$obc restarted=$oconv; --check touched=$ock; at-upstream restarted=$oat"; fi
+  rm -rf "$ot"
+  # The provisioning sites: step 60 and install.sh restart the clock AFTER
+  # their omz clone (a reset before it would land in a dir clone_pinned then
+  # refuses or replaces), and finalize removes it so a golden clone's clock
+  # starts at its own first shell, not at the build.
+  local of ol_c ol_r
+  for of in provision/steps/60-shell.sh install.sh; do
+    ol_c="$(grep -nF "clone_pinned" "$HERE/$of" | grep -F 'OMZ_URL' | head -1 | cut -d: -f1)"
+    ol_r="$(grep -nF "omz_reminder_reset" "$HERE/$of" | grep -v '^[0-9]*:[[:space:]]*#' | head -1 | cut -d: -f1)"
+    if [ -n "$ol_c" ] && [ -n "$ol_r" ] && [ "$ol_r" -gt "$ol_c" ]; then
+      ok "$of — restarts omz's reminder clock after the omz clone"
+    else bad "$of — no omz_reminder_reset after the omz clone_pinned (clone line ${ol_c:-?}, reset line ${ol_r:-?})"; fi
+  done
+  if grep -qF 'rm -f "$HOME/.oh-my-zsh/cache/.zsh-update"' "$HERE/provision/steps/90-finalize.sh"; then
+    ok "finalize — removes omz's reminder clock, so each clone starts its own"
+  else bad "finalize — no longer removes ~/.oh-my-zsh/cache/.zsh-update (clones would inherit the build day)"; fi
   # `pins.sh bump` — the cadence as a command (2026-09-21). Offline parts:
   # argument validation, and the line rewrite must touch ONLY the named pin
   # (the rest of the file byte-identical, shapes intact). The upstream fetches

@@ -308,7 +308,9 @@ when editing code:
     checkout whose *tracked* files were edited, and refuses (never wipes) a non-checkout dir.
     Every site calls it on every run — the sentinel file is a post-condition, not a gate.
   - **The pin owns `~/.oh-my-zsh`, not omz's updater.** `.zshrc` routes `omz update` to the
-    bump and sets the reminder to the cadence interval.
+    bump and sets the reminder to the cadence interval. omz's own clock never restarts on a
+    detached checkout, so every provision run, `install.sh` run and `bump omz` restarts it
+    (`omz_reminder_reset`), and finalize removes it so a clone's starts at its first shell.
   - This is a security control, distinct from the bring-to-latest *tool* policy.
     `provision/README.md#supply-chain` owns the fact and the monthly, observed cadence.
 - **Secret scanning:** `gitleaks` (in the Brewfile) scans content as defence in depth beyond

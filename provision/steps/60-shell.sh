@@ -18,6 +18,12 @@ as_user "bash '$PINS' clone_pinned '$OMZ_URL' '$OMZ_SHA' \"\$HOME/.oh-my-zsh\"" 
   || soft_fail "oh-my-zsh clone/converge failed (see pins.sh)"
 as_user 'test -f "$HOME/.oh-my-zsh/oh-my-zsh.sh"' \
   || soft_fail "oh-my-zsh incomplete: ~/.oh-my-zsh/oh-my-zsh.sh missing after install"
+# This run is the box's update act, so restart omz's 30-day reminder clock
+# (pins.sh omz_reminder_reset says why it never restarts by itself). A golden
+# build's value is removed again by finalize, so each clone's clock starts at
+# its own first shell, not at the build.
+as_user "bash '$PINS' omz_reminder_reset \"\$HOME/.oh-my-zsh\"" \
+  || warn "oh-my-zsh: could not restart its update-reminder clock — the 30-day reminder may show early"
 
 # Powerlevel10k theme (same sentinel-file pattern).
 as_user "ZC=\"\${ZSH_CUSTOM:-\$HOME/.oh-my-zsh/custom}\"; \
