@@ -34,7 +34,7 @@
 # shellcheck disable=SC2034  # values are consumed by the scripts that source this file
 
 # ── git clones that ship code run by every shell ─────────────────────────────
-OMZ_SHA=f8277e5043302a15094bedffcaca48e497fbcbac     # omz HEAD 2026-11-30 (bumped 2026-11-30 from b509b1c: 78 commits, log reviewed via `pins.sh bump`)
+OMZ_SHA=8ba0ed4edeee39d4a00796279362a131056ad809     # omz HEAD 2026-12-03 (bumped 2026-12-03 from f8277e5: 9 commits, log reviewed via `pins.sh bump`)
 P10K_SHA=50a35cc8d9f1488d18fb8aea6cddcfc31189cc9f     # p10k HEAD 2026-11-30 (bumped 2026-11-30 from d05a1b0: 10 commits, log reviewed via `pins.sh bump`)
 ALACRITTY_THEME_SHA=52d05307d64d988e16678f98f876b54592c2777f     # alacritty-theme HEAD 2026-11-30 (bumped 2026-11-30 from 9561578: 1 commits, log reviewed via `pins.sh bump`)
 OMZ_URL=https://github.com/ohmyzsh/ohmyzsh
