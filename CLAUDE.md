@@ -150,7 +150,7 @@ silently breaks `--dry-run`.
   re-fetched from crates.io and verified against the sha256 in the sparse index (the same
   checksum cargo used), never from a raw GitHub URL: the zsh completion is code every shell
   sources, installed system-wide. Its terminfo comes from `ncurses-term`, system-wide, for every
-  account and profile; step 36 no longer writes `~/.terminfo`.
+  account and profile; `~/.terminfo` is the user's, and nothing here writes it.
 - **kitty (step 38) is installed from upstream's signed `.txz`**, verified two ways: the
   fail-closed `verify_keyring` fingerprint pin, **plus** `gpg --verify --assert-signer
   "$KITTY_FP"` on the tarball. The second binds the signature to that key independently of the
@@ -316,7 +316,8 @@ when editing code:
     detached checkout, so every provision run, `install.sh` run and `bump omz` restarts it
     (`omz_reminder_reset`), and finalize removes it so a clone's starts at its first shell.
   - This is a security control, distinct from the bring-to-latest *tool* policy.
-    `provision/README.md#supply-chain` owns the fact and the monthly, observed cadence.
+    `provision/README.md#supply-chain--what-is-pinned-what-is-verified-what-floats` owns the
+    fact and the monthly, observed cadence.
 - **Secret scanning:** `gitleaks` (in the Brewfile) scans content as defence in depth beyond
   the filename-based `.gitignore`. A versioned pre-commit hook lives in `.githooks/` — enable
   per clone with `git config core.hooksPath .githooks`. CI scans full history.
