@@ -34,8 +34,8 @@
 # shellcheck disable=SC2034  # values are consumed by the scripts that source this file
 
 # ── git clones that ship code run by every shell ─────────────────────────────
-OMZ_SHA=8ba0ed4edeee39d4a00796279362a131056ad809     # omz HEAD 2026-12-03 (bumped 2026-12-03 from f8277e5: 9 commits, log reviewed via `pins.sh bump`)
-P10K_SHA=50a35cc8d9f1488d18fb8aea6cddcfc31189cc9f     # p10k HEAD 2026-11-30 (bumped 2026-11-30 from d05a1b0: 10 commits, log reviewed via `pins.sh bump`)
+OMZ_SHA=85eb471f60886ff4344dc7ede65b247640ccb287     # omz HEAD 2026-12-25 (bumped 2026-12-25 from 8ba0ed4: 57 commits, log reviewed via `pins.sh bump`)
+P10K_SHA=00919c410b0b831044202028b0d77caa1a3a2f5a     # p10k HEAD 2026-12-25 (bumped 2026-12-25 from 50a35cc: 4 commits, log reviewed via `pins.sh bump`)
 ALACRITTY_THEME_SHA=52d05307d64d988e16678f98f876b54592c2777f     # alacritty-theme HEAD 2026-11-30 (bumped 2026-11-30 from 9561578: 1 commits, log reviewed via `pins.sh bump`)
 OMZ_URL=https://github.com/ohmyzsh/ohmyzsh
 P10K_URL=https://github.com/romkatv/powerlevel10k
@@ -44,17 +44,17 @@ ALACRITTY_THEME_URL=https://github.com/alacritty/alacritty-theme
 # ── installer scripts / binaries executed once ───────────────────────────────
 # Homebrew/install: the raw URL is pinned to a COMMIT (not HEAD) and the file
 # is verified against the hash recorded here before it runs.
-HOMEBREW_INSTALL_COMMIT=e09ddecb4d4f4a3e776c00c62e010276133d1eed     # 2026-11-30 (bumped from d6a2423c; diff reviewed via `pins.sh bump`)
-HOMEBREW_INSTALL_SHA256=34090c61925f5d5c4caca7f1f7089efac33056b1603b4d62b4671d8d22f28fb3     # sha256 of install.sh at that commit
+HOMEBREW_INSTALL_COMMIT=1df8e3f87f3a84ebc3ec2ebde1e17fcd44909b68     # 2026-12-25 (bumped from e09ddecb; diff reviewed via `pins.sh bump`)
+HOMEBREW_INSTALL_SHA256=1a3e980f037257256f665a6dd3a67091d6f760e62459ea73c1bbd2e454c6530b     # sha256 of install.sh at that commit
 HOMEBREW_INSTALL_URL="https://raw.githubusercontent.com/Homebrew/install/$HOMEBREW_INSTALL_COMMIT/install.sh"
 
 # rustup: NOT sh.rustup.rs (a script that downloads whatever rustup-init is
 # current). The versioned binary from static.rust-lang.org/rustup/archive, whose
 # hash is recorded HERE — upstream's .sha256 file is same-host and is only used
 # when bumping, to fill these in.
-RUSTUP_VERSION=1.29.3     # 2026-11-04 (bumped from 1.29.2 via `pins.sh bump`)
-RUSTUP_INIT_SHA256_aarch64=9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282     # from upstream .sha256, 1.29.3
-RUSTUP_INIT_SHA256_x86_64=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55     # from upstream .sha256, 1.29.3
+RUSTUP_VERSION=1.29.4     # 2026-12-25 (bumped from 1.29.3 via `pins.sh bump`)
+RUSTUP_INIT_SHA256_aarch64=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125     # from upstream .sha256, 1.29.4
+RUSTUP_INIT_SHA256_x86_64=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13     # from upstream .sha256, 1.29.4
 rustup_init_url() { echo "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/$(uname -m)-unknown-linux-gnu/rustup-init"; }
 rustup_init_sha256() { local v; v="RUSTUP_INIT_SHA256_$(uname -m)"; echo "${!v:-}"; }
 
